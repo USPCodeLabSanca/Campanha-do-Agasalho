@@ -184,7 +184,7 @@
   "howToHelp": {
     "hero": {
       "title": "Every bit of help warms",
-      "description": "Donating clothes is just the start. The shop, raffles, partnerships and volunteering also keep the drive going."
+      "description": "Donating clothes is just the start. The shop, events, partnerships and volunteering also keep the drive going."
     },
     "options": {
       "title": "Choose your way",
@@ -198,10 +198,14 @@
         "description": "Keychains, T-shirts and mugs featuring the floquinhos. All proceeds go back to the drive.",
         "link": "See items"
       },
-      "raffles": {
-        "title": "Join the raffles",
-        "description": "Prizes from local partners. All proceeds go back to the drive.",
-        "link": "Follow on Instagram"
+      "events": {
+        "title": "Campaign events",
+        "description": "Raffles, pizza nights, bazaars and other activities throughout the year. All proceeds go back to the drive.",
+        "link": "Follow on Instagram",
+        "until": "Until {{date}}",
+        "join": "Join in",
+        "joinWhatsapp": "Message on WhatsApp",
+        "whatsappMessage": "Hi! I'd like to join the Campanha do Agasalho event {{name}}."
       },
       "partner": {
         "title": "Become a partner",
