@@ -10,6 +10,7 @@ type BilingualFieldProps = {
   onChange: (value: TranslatedText) => void
   required?: boolean
   multiline?: boolean
+  help?: string
 }
 
 const languages = [
@@ -23,8 +24,10 @@ export function BilingualField({
   onChange,
   required,
   multiline,
+  help,
 }: BilingualFieldProps) {
   const id = useId()
+  const helpId = `${id}-help`
 
   return (
     <fieldset className="flex flex-col gap-3 rounded-2xl border border-gray-2 p-4">
@@ -47,6 +50,7 @@ export function BilingualField({
             id: fieldId,
             value: value[language.code],
             required: required && isPortuguese,
+            'aria-describedby': help ? helpId : undefined,
             className: inputClasses,
           }
 
@@ -78,6 +82,12 @@ export function BilingualField({
           )
         })}
       </div>
+
+      {help && (
+        <p id={helpId} className="text-small text-blue-4">
+          {help}
+        </p>
+      )}
     </fieldset>
   )
 }

@@ -3,6 +3,7 @@ import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react'
 type AdminListItemProps = {
   title: string
   details?: string
+  image?: string
   status?: {
     label: string
     isPositive: boolean
@@ -17,12 +18,20 @@ const iconButtonClasses =
 export function AdminListItem({
   title,
   details,
+  image,
   status,
   onEdit,
   onDelete,
 }: AdminListItemProps) {
   return (
     <li className="flex items-center gap-4 rounded-2xl border border-gray-2 bg-white p-4">
+      {image && (
+        <img
+          src={image}
+          alt=""
+          className="size-14 shrink-0 rounded-xl object-cover"
+        />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-strong">{title}</p>
         {details && <p className="text-small text-blue-4">{details}</p>}
