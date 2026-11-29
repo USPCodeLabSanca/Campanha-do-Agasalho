@@ -21,7 +21,7 @@ export const CollectionPointCard = forwardRef<
   { point, highlighted, distanceKm, canHighlight, onHighlight },
   ref,
 ) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   return (
     <li
@@ -42,7 +42,12 @@ export const CollectionPointCard = forwardRef<
         </p>
         {distanceKm !== undefined && (
           <p className="text-blue-1/70">
-            {t('collection.card.distance', { km: distanceKm.toFixed(1) })}
+            {t('collection.card.distance', {
+              km: distanceKm.toLocaleString(i18n.resolvedLanguage, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              }),
+            })}
           </p>
         )}
       </div>
@@ -55,6 +60,10 @@ export const CollectionPointCard = forwardRef<
           rightIcon={<ArrowUpRightIcon size={16} weight="bold" />}
         >
           {t('collection.card.openMap')}
+          <span className="sr-only">
+            {' '}
+            {t('collection.card.openMapService')}
+          </span>
         </Button>
         {canHighlight && (
           <Button variant="outlineDark" size="small" onClick={onHighlight}>

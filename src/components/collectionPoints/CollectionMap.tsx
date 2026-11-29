@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LatLng, MappablePoint } from '../../types/collectionPoint'
 
+import pinImage from '../../assets/images/pin.svg'
+
 type CollectionMapProps = {
   points: MappablePoint[]
   highlightedId: string | null
@@ -13,15 +15,15 @@ type CollectionMapProps = {
 
 const DEFAULT_CENTER: L.LatLngExpression = [-22.0087, -47.8909]
 
+const PIN_RATIO = 115 / 186
+
 function pinIcon(active: boolean) {
-  const size = active ? 28 : 20
-  return L.divIcon({
-    className: '',
-    html: active
-      ? '<div class="size-full rounded-full border-[3px] border-white bg-pink-1 shadow-md"></div>'
-      : '<div class="size-full rounded-full border-[3px] border-white bg-blue-1 shadow-md"></div>',
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+  const height = active ? 60 : 44
+  const width = Math.round(height * PIN_RATIO)
+  return L.icon({
+    iconUrl: pinImage,
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height],
   })
 }
 
@@ -63,6 +65,7 @@ export function CollectionMap({
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      className: 'saturate-35 brightness-105',
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map)

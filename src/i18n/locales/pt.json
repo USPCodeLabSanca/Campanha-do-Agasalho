@@ -466,8 +466,9 @@
     },
     "card": {
       "distance": "{{km}} km de você",
-      "openMap": "Abrir no mapa",
-      "highlight": "Destacar no mapa"
+      "openMap": "Como chegar",
+      "openMapService": "no Google Maps",
+      "highlight": "Ver no mapa"
     },
     "map": {
       "label": "Mapa dos pontos de coleta",
