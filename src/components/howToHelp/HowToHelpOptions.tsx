@@ -1,17 +1,39 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { TextLink } from '../TextLink'
+import { HelpOptionCard } from './HelpOptionCard'
 
 import { useContacts } from '../../hooks/useContacts'
+import { getEvents } from '../../services/events'
+import type { CampaignEvent } from '../../types/campaignEvent'
+import { getActiveEvents } from '../../utils/events'
+import { formatDate } from '../../utils/formatDate'
+import { getTranslatedText } from '../../utils/getTranslatedText'
+import { getWhatsappUrl } from '../../utils/getWhatsappUrl'
 
 export function HowToHelpOptions() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const contacts = useContacts()
+  const [events, setEvents] = useState<CampaignEvent[]>([])
+
+  useEffect(() => {
+    getEvents().then((data) => setEvents(getActiveEvents(data)))
+  }, [])
+
+  function getEventLink(event: CampaignEvent) {
+    if (event.contactType === 'whatsapp') {
+      const name = getTranslatedText(event.name, i18n.resolvedLanguage)
+      const message = t('howToHelp.options.events.whatsappMessage', { name })
+      return getWhatsappUrl(event.whatsapp, message)
+    }
+
+    return event.url
+  }
 
   const options = [
     { key: 'donate', to: '/pontos-coleta' },
     { key: 'shop', to: '/lojinha' },
-    { key: 'raffles', to: contacts?.instagram },
+    { key: 'events', to: contacts?.instagram },
     {
       key: 'partner',
       to: contacts?.email ? `mailto:${contacts.email}` : undefined,
@@ -29,27 +51,37 @@ export function HowToHelpOptions() {
           className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
           role="list"
         >
-          {options.map((option) => (
-            <li
-              key={option.key}
-              className="flex flex-col card border-green-1/40 p-6"
-            >
-              <h3 className="text-h4">
-                {t(`howToHelp.options.${option.key}.title`)}
-              </h3>
-              <p className="mt-2 text-body">
-                {t(`howToHelp.options.${option.key}.description`)}
-              </p>
-              {/* Sem link (contato vazio ou ainda carregando), o card fica sem o link */}
-              {option.to && (
-                <div className="mt-auto pt-6">
-                  <TextLink to={option.to}>
-                    {t(`howToHelp.options.${option.key}.link`)}
-                  </TextLink>
-                </div>
-              )}
-            </li>
-          ))}
+          {options.map((option) =>
+            option.key === 'events' && events.length > 0 ? (
+              events.map((event) => (
+                <HelpOptionCard
+                  key={event.id}
+                  title={getTranslatedText(event.name, i18n.resolvedLanguage)}
+                  description={getTranslatedText(
+                    event.description,
+                    i18n.resolvedLanguage,
+                  )}
+                  date={t('howToHelp.options.events.until', {
+                    date: formatDate(event.endDate, i18n.resolvedLanguage),
+                  })}
+                  linkLabel={
+                    event.contactType === 'whatsapp'
+                      ? t('howToHelp.options.events.joinWhatsapp')
+                      : t('howToHelp.options.events.join')
+                  }
+                  to={getEventLink(event)}
+                />
+              ))
+            ) : (
+              <HelpOptionCard
+                key={option.key}
+                title={t(`howToHelp.options.${option.key}.title`)}
+                description={t(`howToHelp.options.${option.key}.description`)}
+                linkLabel={t(`howToHelp.options.${option.key}.link`)}
+                to={option.to}
+              />
+            ),
+          )}
         </ul>
       </div>
     </section>

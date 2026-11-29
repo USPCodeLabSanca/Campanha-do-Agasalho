@@ -184,7 +184,7 @@
   "howToHelp": {
     "hero": {
       "title": "Toda ajuda aquece",
-      "description": "Doar roupa é o começo. Lojinha, rifas, parcerias e voluntariado também mantêm a campanha de pé."
+      "description": "Doar roupa é o começo. Lojinha, eventos, parcerias e voluntariado também mantêm a campanha de pé."
     },
     "options": {
       "title": "Escolha a sua forma",
@@ -198,10 +198,14 @@
         "description": "Chaveiros, camisetas e canecas dos floquinhos. Toda a renda volta para a campanha.",
         "link": "Ver itens"
       },
-      "raffles": {
-        "title": "Participar de rifas",
-        "description": "Prêmios de parceiros locais. Toda a renda volta para a campanha.",
-        "link": "Acompanhar no Instagram"
+      "events": {
+        "title": "Eventos da campanha",
+        "description": "Rifas, pizzadas, bazares e outras ações ao longo do ano. Toda a renda volta para a campanha.",
+        "link": "Acompanhar no Instagram",
+        "until": "Até {{date}}",
+        "join": "Quero participar",
+        "joinWhatsapp": "Chamar no WhatsApp",
+        "whatsappMessage": "Olá! Quero participar do evento {{name}} da Campanha do Agasalho."
       },
       "partner": {
         "title": "Ser parceiro",
