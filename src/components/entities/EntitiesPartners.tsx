@@ -37,6 +37,7 @@ export function EntitiesPartners() {
             <li key={entity.id}>
               <EntityCard
                 image={floqThinks}
+                photo={entity.image}
                 title={entity.name}
                 sectionTitle={entity.neighborhood}
                 subtitleHighlight={t('entities.partners.target')}
