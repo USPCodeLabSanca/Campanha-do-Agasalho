@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CaretDownIcon } from '@phosphor-icons/react'
 import { Button } from '../Button'
@@ -27,15 +28,24 @@ export function CollectionFilters({
   onNearest,
 }: CollectionFiltersProps) {
   const { t } = useTranslation()
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  const hasFilters = search !== '' || neighborhood !== ''
+
+  function handleClear() {
+    onClear()
+    searchRef.current?.focus()
+  }
 
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
-      className="flex flex-col gap-4 rounded-3xl border border-blue-1/20 bg-white p-6 md:flex-row md:items-end md:gap-6 md:px-10 md:py-8"
+      className="flex flex-col gap-4 rounded-3xl bg-pink-4 p-6 md:flex-row md:items-end md:gap-6 md:px-10 md:py-8"
     >
       <label className="flex flex-1 flex-col gap-2 text-strong text-blue-1">
         {t('collection.filters.searchLabel')}
         <input
+          ref={searchRef}
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -67,10 +77,16 @@ export function CollectionFilters({
         </span>
       </label>
 
-      <div className="flex flex-wrap gap-3">
-        <Button variant="outlineDark" onClick={onClear}>
-          {t('collection.filters.clear')}
-        </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={handleClear}
+            className="cursor-pointer px-1 py-3 text-button underline decoration-orange-1 decoration-2 underline-offset-4 transition-all hover:decoration-orange-2 hover:decoration-4"
+          >
+            {t('collection.filters.clear')}
+          </button>
+        )}
         <Button variant="pink" onClick={onNearest} disabled={locating}>
           {locating
             ? t('collection.filters.locating')
