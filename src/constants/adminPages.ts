@@ -5,6 +5,7 @@ import {
   ClockCounterClockwiseIcon,
   HandHeartIcon,
   HouseIcon,
+  ImagesIcon,
   MapPinIcon,
   ShoppingBagIcon,
   UsersThreeIcon,
@@ -45,6 +46,7 @@ export const adminPageGroups: AdminPageGroup[] = [
         label: 'Edições e números',
         icon: ChartBarIcon,
       },
+      { path: '/admin/memorias', label: 'Memórias', icon: ImagesIcon },
       {
         path: '/admin/linha-do-tempo',
         label: 'Linha do tempo',

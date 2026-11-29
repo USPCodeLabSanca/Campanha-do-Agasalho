@@ -6,9 +6,16 @@ type ImageFieldProps = {
   value: string
   onChange: (value: string) => void
   help?: string
+  required?: boolean
 }
 
-export function ImageField({ label, value, onChange, help }: ImageFieldProps) {
+export function ImageField({
+  label,
+  value,
+  onChange,
+  help,
+  required,
+}: ImageFieldProps) {
   const id = useId()
   const helpId = `${id}-help`
   const inputRef = useRef<HTMLInputElement>(null)
@@ -33,6 +40,12 @@ export function ImageField({ label, value, onChange, help }: ImageFieldProps) {
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-strong">
         {label}
+        {required && (
+          <span aria-hidden="true" className="text-pink-0">
+            {' '}
+            *
+          </span>
+        )}
       </label>
 
       {value && (
