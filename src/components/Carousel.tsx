@@ -6,7 +6,7 @@ export type CarouselCard = {
   image: string
   alt: string
   title: string
-  description: string
+  description?: string
 }
 
 type CarouselProps = {
@@ -74,9 +74,11 @@ export function Carousel({ label, cards }: CarouselProps) {
             />
             <div className="absolute inset-0 bg-linear-to-t from-black/75 from-5% via-transparent" />
             <h3 className="relative text-h3 text-white">{activeCard.title}</h3>
-            <p className="relative text-small text-white">
-              {activeCard.description}
-            </p>
+            {activeCard.description && (
+              <p className="relative text-small text-white">
+                {activeCard.description}
+              </p>
+            )}
           </div>
         </div>
 
@@ -104,11 +106,11 @@ export function Carousel({ label, cards }: CarouselProps) {
 
       {total > 1 && (
         <div className="mt-4 flex items-center gap-1">
-          {cards.map((card, index) => {
+          {cards.map((_, index) => {
             const isActive = index === safeIndex
             return (
               <button
-                key={card.title}
+                key={index}
                 type="button"
                 aria-label={t('carousel.goTo', { number: index + 1 })}
                 aria-current={isActive}
