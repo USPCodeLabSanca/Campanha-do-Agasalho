@@ -466,8 +466,9 @@
     },
     "card": {
       "distance": "{{km}} km away",
-      "openMap": "Open in maps",
-      "highlight": "Highlight on map"
+      "openMap": "Get directions",
+      "openMapService": "on Google Maps",
+      "highlight": "Show on map"
     },
     "map": {
       "label": "Collection points map",
