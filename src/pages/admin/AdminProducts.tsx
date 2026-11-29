@@ -119,6 +119,7 @@ export function AdminProducts() {
               key={product.id}
               title={product.name}
               details={`${PRODUCT_CATEGORY_LABELS[product.category]} · ${formatPrice(product.price, 'pt')}`}
+              image={product.image ?? ''}
               status={{
                 label: product.isSoldOut ? 'Esgotado' : 'Disponível',
                 isPositive: !product.isSoldOut,
