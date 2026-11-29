@@ -1,6 +1,7 @@
 import {
   AddressBookIcon,
   ChartBarIcon,
+  CalendarStarIcon,
   ClockCounterClockwiseIcon,
   HandHeartIcon,
   HouseIcon,
@@ -49,6 +50,7 @@ export const adminPageGroups: AdminPageGroup[] = [
         label: 'Linha do tempo',
         icon: ClockCounterClockwiseIcon,
       },
+      { path: '/admin/eventos', label: 'Eventos', icon: CalendarStarIcon },
       {
         path: '/admin/participe',
         label: 'Participe',
