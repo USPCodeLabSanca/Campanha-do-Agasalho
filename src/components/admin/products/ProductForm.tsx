@@ -6,6 +6,7 @@ import { SelectField } from '../form/SelectField'
 import { BilingualField } from '../form/BilingualField'
 import { CheckboxGroupField } from '../form/CheckboxGroupField'
 import { CheckboxField } from '../form/CheckboxField'
+import { ImageField } from '../form/ImageField'
 
 import {
   CLOTHING_SIZES,
@@ -69,6 +70,7 @@ export function ProductForm({
         en: values.description.en.trim(),
       },
       sizes: isClothing && sizes.length > 0 ? sizes : undefined,
+      image: values.image || undefined,
     })
   }
 
@@ -105,6 +107,12 @@ export function ProductForm({
         onChange={(value) => updateField('description', value)}
         required
         multiline
+      />
+      <ImageField
+        label="Foto do produto (opcional)"
+        value={values.image ?? ''}
+        onChange={(value) => updateField('image', value)}
+        help="Sem foto, a lojinha mostra um ícone da categoria no lugar."
       />
       {isClothing && (
         <CheckboxGroupField
