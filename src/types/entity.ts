@@ -6,6 +6,7 @@ export type Entity = {
   neighborhood: string
   targetAudience: TranslatedText
   contribution: TranslatedText
+  image?: string
   isActive: boolean
 }
 

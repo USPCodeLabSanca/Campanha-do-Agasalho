@@ -1,5 +1,7 @@
 import type { Entity, EntityInput } from '../types/entity'
 
+import teamPhoto from '../assets/images/team.webp'
+
 let mockEntities: Entity[] = [
   {
     id: '1',
@@ -13,6 +15,7 @@ let mockEntities: Entity[] = [
       pt: 'Roupas infantis e calçados separados por tamanho',
       en: "Children's clothes and shoes sorted by size",
     },
+    image: teamPhoto,
     isActive: true,
   },
   {

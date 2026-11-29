@@ -4,6 +4,7 @@ import { AdminDrawer } from '../AdminDrawer'
 import { TextField } from '../form/TextField'
 import { BilingualField } from '../form/BilingualField'
 import { CheckboxField } from '../form/CheckboxField'
+import { ImageField } from '../form/ImageField'
 
 import type { Entity, EntityInput } from '../../../types/entity'
 import type { TranslatedText } from '../../../types/translatedText'
@@ -48,6 +49,7 @@ export function EntityForm({
       neighborhood: values.neighborhood.trim(),
       targetAudience: trimText(values.targetAudience),
       contribution: trimText(values.contribution),
+      image: values.image || undefined,
       isActive: values.isActive,
     })
   }
@@ -80,6 +82,12 @@ export function EntityForm({
         value={values.contribution}
         onChange={(value) => updateField('contribution', value)}
         multiline
+      />
+      <ImageField
+        label="Foto da entidade (opcional)"
+        value={values.image ?? ''}
+        onChange={(value) => updateField('image', value)}
+        help="Uma foto ou o logo da entidade. Sem foto, o cartão no site mostra o pinguim da campanha."
       />
       <CheckboxField
         label="Mostrar no site"
