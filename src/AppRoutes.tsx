@@ -22,6 +22,7 @@ import { AdminTimeline } from './pages/admin/AdminTimeline'
 import { AdminContacts } from './pages/admin/AdminContacts'
 import { AdminParticipate } from './pages/admin/AdminParticipate'
 import { AdminEvents } from './pages/admin/AdminEvents'
+import { AdminMemories } from './pages/admin/AdminMemories'
 
 export function AppRoutes() {
   return (
@@ -46,6 +47,7 @@ export function AppRoutes() {
         <Route path="entidades" element={<AdminEntities />} />
         <Route path="produtos" element={<AdminProducts />} />
         <Route path="edicoes" element={<AdminEditions />} />
+        <Route path="memorias" element={<AdminMemories />} />
         <Route path="linha-do-tempo" element={<AdminTimeline />} />
         <Route path="eventos" element={<AdminEvents />} />
         <Route path="contatos" element={<AdminContacts />} />
