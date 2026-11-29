@@ -2,6 +2,7 @@ import { AppError } from "../errors/AppError.js";
 import type { ICollectPoint } from "../interfaces/ICollect.js";
 import type { CollectService } from "../services/CollectService.js";
 import type { Request, Response } from "express";
+import { removeUndefined } from "../utils.js";
 
 export class CollectController {
     constructor(private collectService: CollectService) {};
