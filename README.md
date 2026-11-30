@@ -60,6 +60,15 @@ Depois, abra o endereço que aparecer no terminal (normalmente `http://localhost
 
 > Os dados de exemplo ficam só na memória: tudo o que for alterado no admin volta ao normal quando a página é recarregada.
 
+### Variáveis de ambiente
+
+| Variável             | O que é                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`       | Endereço do backend. O padrão é `http://localhost:3000`                                                       |
+| `VITE_ADMIN_ENABLED` | Liga a área administrativa. Com `true`, o `/admin` funciona. Sem valor, ele mostra a página de não encontrada |
+
+> Enquanto o admin não estiver ligado ao backend, o site publicado fica sem a `VITE_ADMIN_ENABLED`. Assim, ninguém de fora vê o admin inacabado.
+
 ### Com o backend
 
 O backend fica na pasta [`Backend`](Backend) e tem o próprio [README](Backend/README.md), com o passo a passo para configurar e rodar.
