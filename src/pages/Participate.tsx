@@ -18,8 +18,8 @@ export function Participate() {
         image={floqInBox}
         variant="pink"
       />
-      <ParticipateNuclei/>
-      <ParticipateFormsSelection/>
+      <ParticipateNuclei />
+      <ParticipateFormsSelection />
     </>
   )
 }
