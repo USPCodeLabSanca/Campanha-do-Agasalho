@@ -1,17 +1,18 @@
 import { Router } from "express";
 import type { CollectController } from "../controllers/CollectController.js";
-// import { EntityController } from "../controllers/EntityController.js";
 // import { authMiddleware } from "../middlewares/AuthMiddleware.js";
 
 export function createCollectRouter(collectController: CollectController): Router {
-    // Declaração do objeto de roteamento
     const router = Router();
 
-    // Vínculo da controller com os endpoints
-    router.get("/get", (req, res) => collectController.selectAllCollect(req, res));
-    router.post("/create", (req, res) => collectController.insertCollect(req, res));
-    router.delete("/delete", (req, res) => collectController.deleteCollect(req, res));
-    router.put("/update", (req, res) => collectController.updateCollect(req, res));
+    // Rotas públicas
+    router.get("/", (req, res) => collectController.getAll(req, res));
+    router.get("/:id", (req, res) => collectController.getById(req, res));
+
+    // Rotas administrativas (ativar authMiddleware quando o fluxo de auth estiver fechado)
+    router.post("/", (req, res) => collectController.create(req, res));
+    router.put("/:id", (req, res) => collectController.update(req, res));
+    router.delete("/:id", (req, res) => collectController.delete(req, res));
 
     return router;
 }
