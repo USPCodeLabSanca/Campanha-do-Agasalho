@@ -1,130 +1,294 @@
-import { YearRepository } from "../repository/YearRepository.js";
-import type { IYear } from "../interfaces/IYear.js";
 import { ObjectId } from "mongodb";
+import { AppError } from "../errors/AppError.js";
+import type { DestinationType, IDestination, IYear } from "../interfaces/IYear.js";
+import type { YearRepository } from "../repository/YearRepository.js";
+
+export type YearDTO = Omit<IYear, "_id"> & { id: string };
+
+const VALID_DESTINATION_TYPES: ReadonlySet<DestinationType> = new Set([
+    "shelters",
+    "elderly",
+    "childcare",
+    "socialProjects",
+    "families",
+]);
 
 export class YearService {
-    constructor(private yearRepository: YearRepository) {}
+    constructor(private readonly yearRepository: YearRepository) {}
 
-    // Retorna todos os anos cadastrados
-    async getAll(): Promise<IYear[]> {
-        try {
-            return await this.yearRepository.selectAllYears();
-        } catch (err) {
-            console.error("Erro ao buscar histórico de anos no banco", err);
-            throw new Error("DB_ERROR");
+    private toDTO(record: IYear): YearDTO {
+        const { _id, ...rest } = record;
+        return {
+            ...rest,
+            id: _id ? _id.toString() : "",
+        };
+    }
+
+    private validateId(id: string): void {
+        if (!id || typeof id !== "string" || !ObjectId.isValid(id)) {
+            throw new AppError("VALIDATION_ERROR");
         }
     }
 
-    // Busca um ano específico validando formato e faixa
-    async getByYear(yearStr: string): Promise<IYear | null> {
-        // Valida se a string contém apenas números inteiros positivos
+    private validateYearNumber(year: unknown): number {
+        if (typeof year !== "number" || !Number.isInteger(year) || year < 2000) {
+            throw new AppError("VALIDATION_ERROR");
+        }
+        return year;
+    }
+
+    private validateNonNegativeInt(value: unknown): number {
+        if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value) || value < 0) {
+            throw new AppError("VALIDATION_ERROR");
+        }
+        return value;
+    }
+
+    private validateDestinations(raw: unknown): IDestination[] {
+        if (!Array.isArray(raw)) {
+            throw new AppError("VALIDATION_ERROR");
+        }
+
+        const seenTypes = new Set<DestinationType>();
+        let totalPercentage = 0;
+        const validated: IDestination[] = [];
+
+        for (const item of raw) {
+            if (!item || typeof item !== "object") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            const entry = item as Record<string, unknown>;
+            const type = entry.type as DestinationType;
+            const percentage = entry.percentage;
+
+            if (typeof type !== "string" || !VALID_DESTINATION_TYPES.has(type)) {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            if (seenTypes.has(type)) {
+                throw new AppError("VALIDATION_ERROR");
+            }
+            seenTypes.add(type);
+
+            if (typeof percentage !== "number" || !Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            totalPercentage += percentage;
+            validated.push({ type, percentage });
+        }
+
+        if (Math.abs(totalPercentage - 100) > 1e-6) {
+            throw new AppError("VALIDATION_ERROR");
+        }
+
+        return validated;
+    }
+
+    async getAll(): Promise<YearDTO[]> {
+        try {
+            const years = await this.yearRepository.selectAllYears();
+            return years.map((y) => this.toDTO(y));
+        } catch (err: unknown) {
+            throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
+        }
+    }
+
+    async getById(id: string): Promise<YearDTO> {
+        this.validateId(id);
+
+        try {
+            const record = await this.yearRepository.selectYearById(id);
+            if (!record) {
+                throw new AppError("RESOURCE_NOT_FOUND");
+            }
+            return this.toDTO(record);
+        } catch (err: unknown) {
+            if (err instanceof AppError) {
+                throw err;
+            }
+            throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
+        }
+    }
+
+    async getByYear(yearStr: string): Promise<YearDTO> {
         if (!/^\d+$/.test(yearStr)) {
-            throw new Error("INVALID_YEAR_FORMAT");
+            throw new AppError("VALIDATION_ERROR");
         }
 
         const yearNum = Number(yearStr);
-        if (!Number.isInteger(yearNum) || yearNum < 2000) {
-            throw new Error("INVALID_YEAR_RANGE");
-        }
+        this.validateYearNumber(yearNum);
 
         try {
-            return await this.yearRepository.selectYearByNumber(yearNum);
-        } catch (err) {
-            console.error("Erro ao buscar ano no banco", err);
-            throw new Error("DB_ERROR");
+            const record = await this.yearRepository.selectYearByNumber(yearNum);
+            if (!record) {
+                throw new AppError("RESOURCE_NOT_FOUND");
+            }
+            return this.toDTO(record);
+        } catch (err: unknown) {
+            if (err instanceof AppError) {
+                throw err;
+            }
+            throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
         }
     }
 
-    // Cria um novo ano 
-    async create(yearData: any): Promise<IYear> {
+    async create(yearData: Record<string, unknown>): Promise<YearDTO> {
         if (!yearData || typeof yearData !== "object") {
-            throw new Error("INVALID_BODY");
+            throw new AppError("VALIDATION_ERROR");
         }
 
-        const { year, totalCollected, totalCollectionPoints, totalBeneficiaryEntities, totalRaisedMoney } = yearData;
+        const year = this.validateYearNumber(yearData.year);
+        const totalCollected = this.validateNonNegativeInt(yearData.totalCollected);
+        const totalCollectionPoints = this.validateNonNegativeInt(yearData.totalCollectionPoints);
+        const totalBeneficiaryEntities = this.validateNonNegativeInt(yearData.totalBeneficiaryEntities);
+        const volunteers = this.validateNonNegativeInt(yearData.volunteers);
 
-        // Validação estrita do ano (deve ser inteiro e >= 2000)
-        if (typeof year !== "number" || !Number.isInteger(year) || year < 2000) {
-            throw new Error("INVALID_YEAR");
+        if (yearData.isOngoing !== undefined && typeof yearData.isOngoing !== "boolean") {
+            throw new AppError("VALIDATION_ERROR");
         }
 
-        // Validação dos métricas de impacto (devem ser números finitos, inteiros e >= 0)
-        const numericFields = { totalCollected, totalCollectionPoints, totalBeneficiaryEntities };
-        for (const [key, val] of Object.entries(numericFields)) {
-            if (typeof val !== "number" || !Number.isFinite(val) || !Number.isInteger(val) || val < 0) {
-                throw new Error(`INVALID_${key.toUpperCase()}`);
+        let validatedDestinations: IDestination[] | undefined;
+        if (yearData.destinations !== undefined) {
+            validatedDestinations = this.validateDestinations(yearData.destinations);
+        }
+
+        if (yearData.totalRaisedMoney !== undefined) {
+            if (
+                typeof yearData.totalRaisedMoney !== "number" ||
+                !Number.isFinite(yearData.totalRaisedMoney) ||
+                yearData.totalRaisedMoney < 0
+            ) {
+                throw new AppError("VALIDATION_ERROR");
             }
         }
 
-        if (totalRaisedMoney !== undefined) {
-            if (typeof totalRaisedMoney !== "number" || !Number.isFinite(totalRaisedMoney) || totalRaisedMoney < 0) {
-                throw new Error("INVALID_TOTAL_RAISED_MONEY");
-            }
-        }
-
-        // Verifica se o ano já existe no banco de dados (evita duplicidade)
         const existingYear = await this.yearRepository.selectYearByNumber(year);
         if (existingYear) {
-            throw new Error("YEAR_ALREADY_EXISTS");
+            throw new AppError("RESOURCE_ALREADY_EXISTS");
         }
 
+        const now = new Date();
         const newYearData: Omit<IYear, "_id"> = {
             year,
             totalCollected,
             totalCollectionPoints,
             totalBeneficiaryEntities,
-            ...(totalRaisedMoney !== undefined && { totalRaisedMoney }),
-            createdAt: new Date(),
-            updatedAt: new Date()
+            volunteers,
+            ...(yearData.isOngoing !== undefined && { isOngoing: yearData.isOngoing }),
+            ...(validatedDestinations !== undefined && { destinations: validatedDestinations }),
+            ...(yearData.totalRaisedMoney !== undefined && {
+                totalRaisedMoney: yearData.totalRaisedMoney as number,
+            }),
+            createdAt: now,
+            updatedAt: now,
         };
 
-        return await this.yearRepository.insertYear(newYearData);
+        try {
+            if (newYearData.isOngoing === true) {
+                await this.yearRepository.clearOngoingFlag();
+            }
+
+            const inserted = await this.yearRepository.insertYear(newYearData);
+            return this.toDTO(inserted);
+        } catch (err: unknown) {
+            if (err instanceof AppError) {
+                throw err;
+            }
+            throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
+        }
     }
 
-    // Atualiza com whitelist de campos e validações controladas
-    async update(id: string, yearData: any): Promise<boolean> {
-        if (!ObjectId.isValid(id)) {
-            throw new Error("INVALID_ID");
-        }
+    async update(id: string, yearData: Record<string, unknown>): Promise<YearDTO> {
+        this.validateId(id);
 
         if (!yearData || typeof yearData !== "object") {
-            throw new Error("INVALID_BODY");
+            throw new AppError("VALIDATION_ERROR");
         }
 
         const updatePayload: Partial<IYear> = {};
 
-        // Valida ano se enviado
         if (yearData.year !== undefined) {
-            if (typeof yearData.year !== "number" || !Number.isInteger(yearData.year) || yearData.year < 2000) {
-                throw new Error("INVALID_YEAR");
+            const validYear = this.validateYearNumber(yearData.year);
+            const existingWithYear = await this.yearRepository.selectYearByNumber(validYear);
+            if (existingWithYear && existingWithYear._id && existingWithYear._id.toString() !== id) {
+                throw new AppError("RESOURCE_ALREADY_EXISTS");
             }
-            updatePayload.year = yearData.year;
+            updatePayload.year = validYear;
         }
 
-        // Valida métricas numéricas se enviadas
-        const numericFields = ["totalCollected", "totalCollectionPoints", "totalBeneficiaryEntities", "totalRaisedMoney"];
-        for (const field of numericFields) {
-            if (yearData[field] !== undefined) {
-                const val = yearData[field];
-                if (typeof val !== "number" || !Number.isFinite(val) || val < 0) {
-                    throw new Error(`INVALID_${field.toUpperCase()}`);
-                }
-                (updatePayload as any)[field] = val;
-            }
+        if (yearData.totalCollected !== undefined) {
+            updatePayload.totalCollected = this.validateNonNegativeInt(yearData.totalCollected);
         }
 
-        // Impede sobrescrever createdAt ou injetar _id manualmente; atualiza updatedAt
+        if (yearData.totalCollectionPoints !== undefined) {
+            updatePayload.totalCollectionPoints = this.validateNonNegativeInt(yearData.totalCollectionPoints);
+        }
+
+        if (yearData.totalBeneficiaryEntities !== undefined) {
+            updatePayload.totalBeneficiaryEntities = this.validateNonNegativeInt(yearData.totalBeneficiaryEntities);
+        }
+
+        if (yearData.volunteers !== undefined) {
+            updatePayload.volunteers = this.validateNonNegativeInt(yearData.volunteers);
+        }
+
+        if (yearData.isOngoing !== undefined) {
+            if (typeof yearData.isOngoing !== "boolean") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+            updatePayload.isOngoing = yearData.isOngoing;
+        }
+
+        if (yearData.destinations !== undefined) {
+            updatePayload.destinations = this.validateDestinations(yearData.destinations);
+        }
+
+        if (yearData.totalRaisedMoney !== undefined) {
+            if (
+                typeof yearData.totalRaisedMoney !== "number" ||
+                !Number.isFinite(yearData.totalRaisedMoney) ||
+                yearData.totalRaisedMoney < 0
+            ) {
+                throw new AppError("VALIDATION_ERROR");
+            }
+            updatePayload.totalRaisedMoney = yearData.totalRaisedMoney;
+        }
+
         updatePayload.updatedAt = new Date();
 
-        return await this.yearRepository.updateYear(id, updatePayload);
+        try {
+            if (updatePayload.isOngoing === true) {
+                await this.yearRepository.clearOngoingFlag(id);
+            }
+
+            const updated = await this.yearRepository.updateYear(id, updatePayload);
+            if (!updated) {
+                throw new AppError("RESOURCE_NOT_FOUND");
+            }
+            return this.toDTO(updated);
+        } catch (err: unknown) {
+            if (err instanceof AppError) {
+                throw err;
+            }
+            throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
+        }
     }
 
-    // Remove um registro do histórico
-    async delete(id: string): Promise<boolean> {
-        if (!ObjectId.isValid(id)) {
-            throw new Error("INVALID_ID");
-        }
+    async delete(id: string): Promise<void> {
+        this.validateId(id);
 
-        return await this.yearRepository.deleteYear(id);
+        try {
+            const deleted = await this.yearRepository.deleteYear(id);
+            if (!deleted) {
+                throw new AppError("RESOURCE_NOT_FOUND");
+            }
+        } catch (err: unknown) {
+            if (err instanceof AppError) {
+                throw err;
+            }
+            throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
+        }
     }
 }

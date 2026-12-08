@@ -17,5 +17,6 @@ export class AppError extends Error {
     constructor(public readonly code: ErrorCode, options?: { cause?: unknown }) {
         super(ErrorCodes[code].message, options);
         this.status = ErrorCodes[code].status;
+        Object.setPrototypeOf(this, new.target.prototype);
     }
 }
