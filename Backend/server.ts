@@ -1,7 +1,9 @@
 import "dotenv/config"
-import express from "express"
+import express, { type NextFunction, type Request, type Response } from "express"
+import cookieParser from "cookie-parser"
 import type { Server } from "node:http"
 import { connectDb, entityCollection, collectCollection, productCollection, userCollection, yearCollection } from "./db.js"
+import { AppError, ErrorCodes } from "./errors/AppError.js"
 
 // Repositorys
 import { UserRepository } from "./repository/UserRepository.js"
@@ -35,6 +37,7 @@ import { createUploadRouter } from "./routes/UploadRouter.js"
 // Declaração do objeto de roteamento
 const app = express();
 app.use(express.json());
+app.use(cookieParser());
 
 // Definição da porta do servidor
 const PORT: number = Number(process.env.PORT) || 3000;
@@ -60,7 +63,7 @@ async function initServer(): Promise<void> {
         const productRepository = new ProductRepository(productCollection);
         const productService = new ProductService(productRepository);
         const productController = new ProductController(productService);
-      
+
         const collectRepository = new CollectRepository(collectCollection);
         const collectService = new CollectService(collectRepository);
         const collectController = new CollectController(collectService);
@@ -76,9 +79,26 @@ async function initServer(): Promise<void> {
         app.use("/product", createProductRouter(productController));
         app.use("/collect", createCollectRouter(collectController));
         app.use("/upload", createUploadRouter());
-        /* ^^ Caso haja necessidade de mais rotas, colocar aqui ^^ */
-        // Ex:
-        // app.use("/test", createTestRouter(testController));
+
+        // Middleware global de tratamento de erros 
+        app.use((err: unknown, _req: Request, res: Response, _next: NextFunction): Response => {
+            void _next; // Evitar erro do eslint
+
+            if (err instanceof AppError) {
+                return res.status(err.status).json({
+                    code: err.code,
+                    message: err.message,
+                    status: err.status,
+                });
+            }
+
+            console.error("[GLOBAL_ERROR_HANDLER]:", err);
+            return res.status(ErrorCodes.INTERNAL_SERVER_ERROR.status).json({
+                code: "INTERNAL_SERVER_ERROR",
+                message: ErrorCodes.INTERNAL_SERVER_ERROR.message,
+                status: ErrorCodes.INTERNAL_SERVER_ERROR.status,
+            });
+        });
 
         // Abertura do servidor para recebimento de requisições
         const server: Server = app.listen(PORT, () => {
@@ -89,7 +109,6 @@ async function initServer(): Promise<void> {
             console.error("Erro ao iniciar servidor HTTP:", erro);
             process.exit(1);
         });
-        
     } catch (erro) {
         console.error("Falha ao conectar no banco de dados", erro);
         process.exit(1);

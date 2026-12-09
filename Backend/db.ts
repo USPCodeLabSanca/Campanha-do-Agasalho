@@ -28,7 +28,12 @@ export async function connectDb(): Promise<Db> {
     await client.connect();
 
     // Determinando o banco de dados a ser manipulado
-    const db: Db = client.db("teste");
+    const dbName = process.env.DB_NAME?.trim();
+    if (!dbName) {
+        throw new Error("DB_NAME is not configured in environment variables.");
+    }
+
+    const db: Db = client.db(dbName);
 
     // Extração das collections do banco de dados
     userCollection = db.collection<IUser>("user");

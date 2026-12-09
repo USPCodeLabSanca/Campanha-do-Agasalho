@@ -41,6 +41,7 @@ Depois, preencha os valores do `.env`:
 | `JWT_SECRET`  | Texto secreto usado para assinar o login. Use um valor longo e aleatório, e nunca o publique |
 | `NODE_ENV`    | Ambiente: `dev` para desenvolvimento ou `prod` para produção                                 |
 | `UPLOAD_DIR` | Diretório onde os arquivos de imagem enviados são salvos (ex.: `./uploads` ou caminho na VM) |
+| `DB_NAME` | Nome do banco de dados no MongoDB (ex.: `campanha_agasalho`) |
 
 > O `.env` nunca deve ser enviado para o GitHub: ele já está no `.gitignore`. Senhas e chaves de verdade ficam só nele.
 
