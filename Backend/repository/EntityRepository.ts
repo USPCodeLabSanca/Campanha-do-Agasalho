@@ -4,11 +4,11 @@ import type { IEntity } from "../interfaces/IEntity.js";
 // Classe de manipulação da coleção Entity (Entidades Beneficiadas)
 export class EntityRepository {
     // Possui como atributo privado a coleção Entity
-    constructor(private entityCollection: Collection<IEntity>) {}
+    constructor(private readonly entityCollection: Collection<IEntity>) {}
 
     // Retorna todas as entidades cadastradas
     async selectAllEntities(): Promise<IEntity[]> {
-        return await this.entityCollection.find().toArray();
+        return await this.entityCollection.find({}).toArray();
     }
 
     // Busca uma entidade específica pelo ID do documento
@@ -21,17 +21,23 @@ export class EntityRepository {
         const result = await this.entityCollection.insertOne(entityData as IEntity);
         return {
             _id: result.insertedId,
-            ...entityData
+            ...entityData,
         };
     }
 
     // Atualiza as informações de uma entidade pelo ID do documento
-    async updateEntity(id: string, entityData: Partial<IEntity>): Promise<boolean> {
+    async updateEntity(id: string, entityData: Partial<IEntity>): Promise<IEntity | null> {
+        const objectId = new ObjectId(id);
         const result = await this.entityCollection.updateOne(
-            { _id: new ObjectId(id) },
+            { _id: objectId },
             { $set: entityData }
         );
-        return result.modifiedCount > 0;
+
+        if (result.matchedCount === 0) {
+            return null;
+        }
+
+        return await this.entityCollection.findOne({ _id: objectId });
     }
 
     // Remove uma entidade do banco pelo ID do documento

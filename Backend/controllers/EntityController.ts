@@ -1,33 +1,33 @@
-import { EntityService } from "../services/EntityService.js";
 import { AppError, ErrorCodes } from "../errors/AppError.js";
+import type { EntityService } from "../services/EntityService.js";
 import type { Request, Response } from "express";
 
 export class EntityController {
-    constructor(private entityService: EntityService) {}
+    constructor(private readonly entityService: EntityService) {}
 
-    private handleError(res: Response, err: unknown, fallbackMessage: string): Response {
+    private handleError(res: Response, err: unknown): Response {
         if (err instanceof AppError) {
             return res.status(err.status).json({
                 code: err.code,
                 message: err.message,
-                status: err.status
+                status: err.status,
             });
         }
 
         console.error("[ENTITY_CONTROLLER]:", err);
-        return res.status(500).json({
+        return res.status(ErrorCodes.INTERNAL_SERVER_ERROR.status).json({
             code: "INTERNAL_SERVER_ERROR",
-            message: fallbackMessage || ErrorCodes.INTERNAL_SERVER_ERROR.message,
-            status: 500
+            message: ErrorCodes.INTERNAL_SERVER_ERROR.message,
+            status: ErrorCodes.INTERNAL_SERVER_ERROR.status,
         });
     }
 
     async getAll(req: Request, res: Response): Promise<Response> {
         try {
             const entities = await this.entityService.getAll();
-            return res.status(200).json(entities);
+            return res.status(200).json({ data: entities });
         } catch (err: unknown) {
-            return this.handleError(res, err, "Erro ao buscar entidades beneficiadas");
+            return this.handleError(res, err);
         }
     }
 
@@ -40,9 +40,9 @@ export class EntityController {
             }
 
             const entity = await this.entityService.getById(id);
-            return res.status(200).json(entity);
+            return res.status(200).json({ data: entity });
         } catch (err: unknown) {
-            return this.handleError(res, err, "Erro ao buscar entidade");
+            return this.handleError(res, err);
         }
     }
 
@@ -55,12 +55,9 @@ export class EntityController {
             }
 
             const newEntity = await this.entityService.create(body as Record<string, unknown>);
-            return res.status(201).json({
-                message: "Entidade cadastrada com sucesso",
-                data: newEntity
-            });
+            return res.status(201).json({ data: newEntity });
         } catch (err: unknown) {
-            return this.handleError(res, err, "Erro ao cadastrar entidade");
+            return this.handleError(res, err);
         }
     }
 
@@ -77,12 +74,10 @@ export class EntityController {
                 throw new AppError("VALIDATION_ERROR");
             }
 
-            await this.entityService.update(id, body as Record<string, unknown>);
-            return res.status(200).json({
-                message: "Entidade atualizada com sucesso"
-            });
+            const updatedEntity = await this.entityService.update(id, body as Record<string, unknown>);
+            return res.status(200).json({ data: updatedEntity });
         } catch (err: unknown) {
-            return this.handleError(res, err, "Erro ao atualizar entidade");
+            return this.handleError(res, err);
         }
     }
 
@@ -95,11 +90,9 @@ export class EntityController {
             }
 
             await this.entityService.delete(id);
-            return res.status(200).json({
-                message: "Entidade removida com sucesso"
-            });
+            return res.status(204).send();
         } catch (err: unknown) {
-            return this.handleError(res, err, "Erro ao remover entidade");
+            return this.handleError(res, err);
         }
     }
 }

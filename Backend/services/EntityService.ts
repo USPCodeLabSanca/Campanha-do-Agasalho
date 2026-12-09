@@ -1,131 +1,106 @@
-import { EntityRepository } from "../repository/EntityRepository.js";
-import type { IEntity } from "../interfaces/IEntity.js";
 import { ObjectId } from "mongodb";
 import { AppError } from "../errors/AppError.js";
+import type { IEntity } from "../interfaces/IEntity.js";
+import type { EntityRepository } from "../repository/EntityRepository.js";
+import { validateTranslatedText } from "../validators/TranslatedText.js";
+
+export type EntityDTO = Omit<IEntity, "_id"> & { id: string };
 
 export class EntityService {
-    constructor(private entityRepository: EntityRepository) {}
+    constructor(private readonly entityRepository: EntityRepository) {}
 
-    // Retorna todas as entidades cadastradas
-    async getAll(): Promise<IEntity[]> {
+    private toDTO(entity: IEntity): EntityDTO {
+        const { _id, ...rest } = entity;
+        return {
+            ...rest,
+            id: _id ? _id.toString() : "",
+        };
+    }
+
+    private validateId(id: string): void {
+        if (!id || typeof id !== "string" || !ObjectId.isValid(id)) {
+            throw new AppError("VALIDATION_ERROR");
+        }
+    }
+
+    async getAll(): Promise<EntityDTO[]> {
         try {
-            return await this.entityRepository.selectAllEntities();
+            const entities = await this.entityRepository.selectAllEntities();
+            return entities.map((e) => this.toDTO(e));
         } catch (err: unknown) {
-            console.error("Erro ao buscar entidades no banco", err);
+            console.error("[ENTITY_SERVICE]:", err);
             throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
         }
     }
 
-    // Busca uma entidade específica pelo ID validando o formato do ObjectId
-    async getById(id: string): Promise<IEntity> {
-        if (!ObjectId.isValid(id)) {
-            throw new AppError("VALIDATION_ERROR");
-        }
+    async getById(id: string): Promise<EntityDTO> {
+        this.validateId(id);
 
         try {
             const entity = await this.entityRepository.selectEntityById(id);
             if (!entity) {
                 throw new AppError("RESOURCE_NOT_FOUND");
             }
-            return entity;
+            return this.toDTO(entity);
         } catch (err: unknown) {
             if (err instanceof AppError) throw err;
-            console.error("Erro ao buscar entidade por ID no banco", err);
+            console.error("[ENTITY_SERVICE]:", err);
             throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
         }
     }
 
-    // Cria uma nova entidade com validações rígidas de tipo (sem usar 'any')
-    async create(entityData: Record<string, unknown>): Promise<IEntity> {
+    async create(entityData: Record<string, unknown>): Promise<EntityDTO> {
         if (!entityData || typeof entityData !== "object") {
             throw new AppError("VALIDATION_ERROR");
         }
 
-        const {
-            name,
-            location,
-            neighborhood,
-            targetAudience,
-            description,
-            campaignContribution,
-            photos,
-            contactInfo,
-            isActive
-        } = entityData;
+        const { name, isActive, targetAudience, contribution, neighborhood, image } = entityData;
 
-        // Validações estritas de campos obrigatórios
-        if (
-            typeof name !== "string" || name.trim() === "" ||
-            typeof location !== "string" || location.trim() === "" ||
-            typeof neighborhood !== "string" || neighborhood.trim() === "" ||
-            typeof targetAudience !== "string" || targetAudience.trim() === "" ||
-            typeof description !== "string" || description.trim() === "" ||
-            typeof campaignContribution !== "string" || campaignContribution.trim() === "" 
-        ) {
+        if (typeof name !== "string" || name.trim() === "") {
             throw new AppError("VALIDATION_ERROR");
         }
 
-        // Validação opcional de photos (deve ser array de strings se enviado)
-        let validatedPhotos: string[] = [];
-        if (photos !== undefined) {
-            if (!Array.isArray(photos) || !photos.every((p) => typeof p === "string")) {
-                throw new AppError("VALIDATION_ERROR");
-            }
-            validatedPhotos = photos;
-        }
-
-        // Validação opcional de contactInfo
-        let validatedContactInfo: { phone?: string; socialMedia?: string } = {};
-        if (contactInfo !== undefined && contactInfo !== null) {
-            if (typeof contactInfo !== "object") {
-                throw new AppError("VALIDATION_ERROR");
-            }
-            const info = contactInfo as Record<string, unknown>;
-            if (info.phone !== undefined && typeof info.phone !== "string") {
-                throw new AppError("VALIDATION_ERROR");
-            }
-            if (info.socialMedia !== undefined && typeof info.socialMedia !== "string") {
-                throw new AppError("VALIDATION_ERROR");
-            }
-            validatedContactInfo = {
-                ...(info.phone && { phone: String(info.phone) }),
-                ...(info.socialMedia && { socialMedia: String(info.socialMedia) })
-            };
-        }
-
-        if (isActive !== undefined && typeof isActive !== "boolean") {
+        if (typeof isActive !== "boolean") {
             throw new AppError("VALIDATION_ERROR");
         }
 
-        const validatedIsActive = isActive ?? true;
+        const validatedTargetAudience = validateTranslatedText(targetAudience);
+        const validatedContribution = validateTranslatedText(contribution);
+
+        if (neighborhood !== undefined && typeof neighborhood !== "string") {
+            throw new AppError("VALIDATION_ERROR");
+        }
+
+        if (image !== undefined && typeof image !== "string") {
+            throw new AppError("VALIDATION_ERROR");
+        }
+
+        const trimmedNeighborhood = typeof neighborhood === "string" ? neighborhood.trim() : "";
+        const trimmedImage = typeof image === "string" ? image.trim() : "";
+        const now = new Date();
 
         const newEntityData: Omit<IEntity, "_id"> = {
             name: name.trim(),
-            location: location.trim(),
-            neighborhood: neighborhood.trim(),
-            targetAudience: targetAudience.trim(),
-            description: description.trim(),
-            campaignContribution: campaignContribution.trim(),
-            photos: validatedPhotos,
-            contactInfo: validatedContactInfo,
-            isActive: validatedIsActive,
-            createdAt: new Date(),
-            updatedAt: new Date()
+            targetAudience: validatedTargetAudience,
+            contribution: validatedContribution,
+            isActive,
+            ...(trimmedNeighborhood !== "" && { neighborhood: trimmedNeighborhood }),
+            ...(trimmedImage !== "" && { image: trimmedImage }),
+            createdAt: now,
+            updatedAt: now,
         };
 
         try {
-            return await this.entityRepository.insertEntity(newEntityData);
+            const inserted = await this.entityRepository.insertEntity(newEntityData);
+            return this.toDTO(inserted);
         } catch (err: unknown) {
-            console.error("Erro ao cadastrar entidade no banco", err);
+            console.error("[ENTITY_SERVICE]:", err);
             throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
         }
     }
 
-    // Atualiza com whitelist de campos e validações controladas
-    async update(id: string, entityData: Record<string, unknown>): Promise<boolean> {
-        if (!ObjectId.isValid(id)) {
-            throw new AppError("VALIDATION_ERROR");
-        }
+    async update(id: string, entityData: Record<string, unknown>): Promise<EntityDTO> {
+        this.validateId(id);
 
         if (!entityData || typeof entityData !== "object") {
             throw new AppError("VALIDATION_ERROR");
@@ -133,53 +108,52 @@ export class EntityService {
 
         const updatePayload: Partial<IEntity> = {};
 
-        const textFields = ["name", "location", "neighborhood", "targetAudience", "description", "campaignContribution"] as const;
-        
-        for (const field of textFields) {
-            if (entityData[field] !== undefined) {
-                const val = entityData[field];
-                if (typeof val !== "string" || val.trim() === "") {
-                    throw new AppError("VALIDATION_ERROR");
-                }
-                updatePayload[field] = val.trim();
-            }
-        }
-
-        if (entityData.photos !== undefined) {
-            if (!Array.isArray(entityData.photos) || !entityData.photos.every((p) => typeof p === "string")) {
+        if (entityData.name !== undefined) {
+            if (typeof entityData.name !== "string" || entityData.name.trim() === "") {
                 throw new AppError("VALIDATION_ERROR");
             }
-            updatePayload.photos = entityData.photos;
+            updatePayload.name = entityData.name.trim();
         }
 
-        if (entityData.contactInfo !== undefined && entityData.contactInfo !== null) {
-            if (typeof entityData.contactInfo !== "object") {
-                throw new AppError("VALIDATION_ERROR");
-            }
-            const info = entityData.contactInfo as Record<string, unknown>;
-            
-            const contactPayload: { phone?: string; socialMedia?: string } = {
-                ...(typeof info.phone === "string" && info.phone.trim() !== "" && { phone: info.phone.trim() }),
-                ...(typeof info.socialMedia === "string" && info.socialMedia.trim() !== "" && { socialMedia: info.socialMedia.trim() })
-            };
+        if (entityData.targetAudience !== undefined) {
+            updatePayload.targetAudience = validateTranslatedText(entityData.targetAudience);
+        }
 
-            if (Object.keys(contactPayload).length > 0) {
-                updatePayload.contactInfo = contactPayload;
-            }
+        if (entityData.contribution !== undefined) {
+            updatePayload.contribution = validateTranslatedText(entityData.contribution);
         }
 
         if (entityData.isActive !== undefined) {
             if (typeof entityData.isActive !== "boolean") {
                 throw new AppError("VALIDATION_ERROR");
             }
-
             updatePayload.isActive = entityData.isActive;
+        }
+
+        if (entityData.neighborhood !== undefined) {
+            if (typeof entityData.neighborhood !== "string") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+            const trimmed = entityData.neighborhood.trim();
+            if (trimmed !== "") {
+                updatePayload.neighborhood = trimmed;
+            }
+        }
+
+        if (entityData.image !== undefined) {
+            if (typeof entityData.image !== "string") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+            const trimmed = entityData.image.trim();
+            if (trimmed !== "") {
+                updatePayload.image = trimmed;
+            }
         }
 
         if (Object.keys(updatePayload).length === 0) {
             throw new AppError("VALIDATION_ERROR");
         }
-        
+
         updatePayload.updatedAt = new Date();
 
         try {
@@ -187,29 +161,25 @@ export class EntityService {
             if (!updated) {
                 throw new AppError("RESOURCE_NOT_FOUND");
             }
-            return true;
+            return this.toDTO(updated);
         } catch (err: unknown) {
             if (err instanceof AppError) throw err;
-            console.error("Erro ao atualizar entidade no banco", err);
+            console.error("[ENTITY_SERVICE]:", err);
             throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
         }
     }
 
-    // Remove uma entidade do registro
-    async delete(id: string): Promise<boolean> {
-        if (!ObjectId.isValid(id)) {
-            throw new AppError("VALIDATION_ERROR");
-        }
+    async delete(id: string): Promise<void> {
+        this.validateId(id);
 
         try {
             const deleted = await this.entityRepository.deleteEntity(id);
             if (!deleted) {
                 throw new AppError("RESOURCE_NOT_FOUND");
             }
-            return true;
         } catch (err: unknown) {
             if (err instanceof AppError) throw err;
-            console.error("Erro ao remover entidade no banco", err);
+            console.error("[ENTITY_SERVICE]:", err);
             throw new AppError("INTERNAL_SERVER_ERROR", { cause: err });
         }
     }
