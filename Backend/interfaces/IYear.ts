@@ -1,4 +1,16 @@
-import { ObjectId } from "mongodb"
+import { ObjectId } from "mongodb";
+
+export type DestinationType =
+  | "shelters"
+  | "elderly"
+  | "childcare"
+  | "socialProjects"
+  | "families";
+
+export interface IDestination {
+  type: DestinationType;
+  percentage: number;
+}
 
 // Interface dos elementos da coleção Year
 export interface IYear {
@@ -7,6 +19,9 @@ export interface IYear {
   totalCollected: number;
   totalCollectionPoints: number;
   totalBeneficiaryEntities: number;
+  volunteers: number;
+  isOngoing?: boolean;
+  destinations?: IDestination[];
   totalRaisedMoney?: number;
   createdAt?: Date;
   updatedAt?: Date;
