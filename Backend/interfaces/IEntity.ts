@@ -1,20 +1,15 @@
 import { ObjectId } from "mongodb";
+import type { ITranslatedText } from "./ITranslatedText.js";
 
 // Interface dos elementos da coleção Entity
 export interface IEntity {
   _id?: ObjectId;
-  name: string;         
-  location: string;
-  neighborhood: string;
-  targetAudience: string; 
-  description: string;  
-  campaignContribution: string; 
-  photos?: string[];
-  contactInfo?: {
-    phone?: string;
-    socialMedia?: string;
-  };
-  isActive: boolean; 
+  name: string;
+  neighborhood?: string;
+  targetAudience: ITranslatedText;
+  contribution: ITranslatedText;
+  image?: string;
+  isActive: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
