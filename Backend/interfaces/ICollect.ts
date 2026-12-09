@@ -6,14 +6,12 @@ import { ObjectId } from "mongodb";
 export interface ICollectPoint {
   _id?: ObjectId;
   name: string;
-  neighborhood: string;
   address: string;
-  coordinates: {
-    lat: number;
-    lng: number;
-  };
-  operatingHours?: string;
+  hours: string;
   isActive: boolean;
+  neighborhood?: string;
+  lat?: number;
+  lng?: number;
   createdAt?: Date;
   updatedAt?: Date;
 }

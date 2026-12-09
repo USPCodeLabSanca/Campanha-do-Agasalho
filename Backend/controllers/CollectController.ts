@@ -1,119 +1,107 @@
-import { AppError } from "../errors/AppError.js";
+import { AppError, ErrorCodes } from "../errors/AppError.js";
 import type { ICollectPoint } from "../interfaces/ICollect.js";
 import type { CollectService } from "../services/CollectService.js";
 import type { Request, Response } from "express";
-import { removeUndefined } from "../utils.js";
 
 export class CollectController {
-    constructor(private collectService: CollectService) {};
+    constructor(private readonly collectService: CollectService) {}
 
-    async selectAllCollect(req: Request, res: Response): Promise<Response> {
-        try {
-            const selectRes = await this.collectService.selectAllCollect();
-            return res.status(200).json({ message: "Selection successfully completed", data: selectRes });
-        } catch(err: any) {
+    private handleError(res: Response, err: unknown): Response {
+        if (err instanceof AppError) {
             return res.status(err.status).json({
                 code: err.code,
                 message: err.message,
-                status: err.status
-            })
+                status: err.status,
+            });
+        }
+
+        console.error("[COLLECT_CONTROLLER]:", err);
+        return res.status(ErrorCodes.INTERNAL_SERVER_ERROR.status).json({
+            code: "INTERNAL_SERVER_ERROR",
+            message: ErrorCodes.INTERNAL_SERVER_ERROR.message,
+            status: ErrorCodes.INTERNAL_SERVER_ERROR.status,
+        });
+    }
+
+    async getAll(req: Request, res: Response): Promise<Response> {
+        try {
+            const points = await this.collectService.getAll();
+            return res.status(200).json({ data: points });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
         }
     }
 
-    async insertCollect(req: Request, res: Response): Promise<Response> {
-        const body = req.body;
-        const name = body.name;
-        const neighborhood = body.neighborhood;
-        const address = body.address;
-        const lat = body.lat;
-        const lng = body.lng;
-        const operatingHours = body.operatingHours;
-        const isActive = body.isActive;
-
-        const collectData: Omit<ICollectPoint, "_id"> = {
-            name,
-            neighborhood,
-            address,
-            coordinates: {
-                lat,
-                lng
-            },
-            isActive,
-            ...(operatingHours !== undefined && { operatingHours })
-        }
-        
+    async getById(req: Request, res: Response): Promise<Response> {
         try {
-            const insertRes = await this.collectService.insertCollect(collectData);
-
-            return res.status(201).json({ message: "Insert successfully completed", data: insertRes })
-        } catch(err: any) {
-            return res.status(err.status).json({
-                code: err.code,
-                message: err.message,
-                status: err.status
-            })
-        }
-    }
-
-    async deleteCollect(req: Request, res: Response): Promise<Response> {
-        const id = req.body.id;
-        
-        try {
-            const deleteRes = await this.collectService.deleteCollect(id);
-            
-            if(!deleteRes) {
-                throw new AppError("RESOURCE_NOT_FOUND");
+            const { id } = req.params;
+            if (!id || typeof id !== "string") {
+                throw new AppError("VALIDATION_ERROR");
             }
 
-            return res.status(200).json({ message: "Delete successfully completed" });
-        } catch(err: any) {
-            return res.status(err.status).json({
-                code: err.code,
-                message: err.message,
-                status: err.status
-            })
+            const point = await this.collectService.getById(id);
+            return res.status(200).json({ data: point });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
         }
     }
 
-    async updateCollect(req: Request, res: Response): Promise<Response> {
-        const body = req.body;
-        const id = body.id;
-        const name = body.name;
-        const neighborhood = body.neighborhood;
-        const address = body.address;
-        const lat = body.lat;
-        const lng = body.lng;
-        const operatingHours = body.operatingHours;
-        const isActive = body.isActive;
-
-        const collectData: Omit<ICollectPoint, "_id"> = {
-            name,
-            neighborhood,
-            address,
-            coordinates: {
-                lat,
-                lng
-            },
-            isActive,
-            operatingHours
-        }
-
-        const collectData_defined = removeUndefined(collectData);
-
+    async create(req: Request, res: Response): Promise<Response> {
         try {
-            const updateRes = await this.collectService.updateCollect(id, collectData_defined);
-
-            if(!updateRes) {
-                throw new AppError("RESOURCE_NOT_FOUND");
+            const body: unknown = req.body;
+            if (!body || typeof body !== "object") {
+                throw new AppError("VALIDATION_ERROR");
             }
 
-            return res.status(200).json({ message: "Update successfully completed" });
-        } catch(err: any) {
-            return res.status(err.status).json({
-                code: err.code,
-                message: err.message,
-                status: err.status
-            })
+            const raw = body as Record<string, unknown>;
+            const collectData: Omit<ICollectPoint, "_id" | "createdAt" | "updatedAt"> = {
+                name: raw.name as string,
+                address: raw.address as string,
+                hours: raw.hours as string,
+                isActive: raw.isActive as boolean,
+                ...(raw.neighborhood !== undefined && { neighborhood: raw.neighborhood as string }),
+                ...(raw.lat !== undefined && { lat: raw.lat as number }),
+                ...(raw.lng !== undefined && { lng: raw.lng as number }),
+            };
+
+            const created = await this.collectService.create(collectData);
+            return res.status(201).json({ data: created });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
+        }
+    }
+
+    async update(req: Request, res: Response): Promise<Response> {
+        try {
+            const { id } = req.params;
+            if (!id || typeof id !== "string") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            const body: unknown = req.body;
+            if (!body || typeof body !== "object") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            const raw = body as Record<string, unknown>;
+            const updated = await this.collectService.update(id, raw);
+            return res.status(200).json({ data: updated });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
+        }
+    }
+
+    async delete(req: Request, res: Response): Promise<Response> {
+        try {
+            const { id } = req.params;
+            if (!id || typeof id !== "string") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            await this.collectService.delete(id);
+            return res.status(204).send();
+        } catch (err: unknown) {
+            return this.handleError(res, err);
         }
     }
 }
