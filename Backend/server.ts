@@ -30,6 +30,7 @@ import { createYearRouter } from "./routes/YearRouter.js"
 import { createEntityRouter } from "./routes/EntityRouter.js"
 import { createProductRouter } from "./routes/ProductRouter.js"
 import { createCollectRouter } from "./routes/CollectRouter.js"
+import { createUploadRouter } from "./routes/UploadRouter.js"
 
 // Declaração do objeto de roteamento
 const app = express();
@@ -74,6 +75,7 @@ async function initServer(): Promise<void> {
         app.use("/entity", createEntityRouter(entityController));
         app.use("/product", createProductRouter(productController));
         app.use("/collect", createCollectRouter(collectController));
+        app.use("/upload", createUploadRouter());
         /* ^^ Caso haja necessidade de mais rotas, colocar aqui ^^ */
         // Ex:
         // app.use("/test", createTestRouter(testController));

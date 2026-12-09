@@ -40,6 +40,7 @@ Depois, preencha os valores do `.env`:
 | `MONGODB_URI` | Endereço de conexão com o MongoDB, local ou do MongoDB Atlas                                 |
 | `JWT_SECRET`  | Texto secreto usado para assinar o login. Use um valor longo e aleatório, e nunca o publique |
 | `NODE_ENV`    | Ambiente: `dev` para desenvolvimento ou `prod` para produção                                 |
+| `UPLOAD_DIR` | Diretório onde os arquivos de imagem enviados são salvos (ex.: `./uploads` ou caminho na VM) |
 
 > O `.env` nunca deve ser enviado para o GitHub: ele já está no `.gitignore`. Senhas e chaves de verdade ficam só nele.
 
@@ -80,5 +81,6 @@ O servidor responde em `http://localhost:3000` (ou na porta definida em `PORT`).
 | `/user`    | `POST /login`, `POST /register`                                   |
 | `/year`    | `GET /`, `GET /:year`, `POST /`, `PUT /:id`, `DELETE /:id`        |
 | `/entity`  | `GET /`, `GET /:id`, 🔒 `POST /`, 🔒 `PUT /:id`, 🔒 `DELETE /:id` |
-| `/product` | `GET /get`, `POST /create`, `PUT /update`, `DELETE /delete`       |
-| `/collect` | `GET /get`, `POST /create`, `PUT /update`, `DELETE /delete`       |
+| `/product` | `GET /`, `GET /:id`, 🔒 `POST /`, 🔒 `PUT /:id`, 🔒 `DELETE /:id` |
+| `/collect` | `GET /`, `GET /:id`, 🔒 `POST /`, 🔒 `PUT /:id`, 🔒 `DELETE /:id` |
+| `/upload` | 🔒 `POST /` (envia imagem; retorna { data: { url: "/uploads/..." } }) |
