@@ -1,110 +1,94 @@
-import { AppError } from "../errors/AppError.js";
-import type { ICampaignProduct } from "../interfaces/IProduct.js";
-import { ProductService } from "../services/ProductService.js";
+import { AppError, ErrorCodes } from "../errors/AppError.js";
+import type { ProductService } from "../services/ProductService.js";
 import type { Request, Response } from "express";
-import { removeUndefined } from "../utils.js";
 
 export class ProductController {
-    constructor(private productService: ProductService) {};
+    constructor(private readonly productService: ProductService) {}
 
-    async selectAllProduct(req: Request, res: Response): Promise<Response> {
-        try {
-            const selectRes = await this.productService.selectAllProduct();
-
-            return res.status(200).json({ message: "Successful products select", data: selectRes });
-        } catch(err: any) {
+    private handleError(res: Response, err: unknown): Response {
+        if (err instanceof AppError) {
             return res.status(err.status).json({
                 code: err.code,
                 message: err.message,
-                status: err.status
+                status: err.status,
             });
+        }
+
+        console.error("[PRODUCT_CONTROLLER]:", err);
+        return res.status(ErrorCodes.INTERNAL_SERVER_ERROR.status).json({
+            code: "INTERNAL_SERVER_ERROR",
+            message: ErrorCodes.INTERNAL_SERVER_ERROR.message,
+            status: ErrorCodes.INTERNAL_SERVER_ERROR.status,
+        });
+    }
+
+    async getAll(req: Request, res: Response): Promise<Response> {
+        try {
+            const products = await this.productService.getAll();
+            return res.status(200).json({ data: products });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
         }
     }
 
-    async insertProduct(req: Request, res: Response): Promise<Response> {
-        const body = req.body;
-        const name = body.name;
-        const description = body.description;
-        const price = body.price;
-        const images = body.images;
-        const isAvailable = body.isAvailable;
-
-        const productData: Omit<ICampaignProduct, "_id"> = {
-            name,
-            description,
-            price,
-            images,
-            isAvailable
-        };
-        console.log("Chegou no try");
+    async getById(req: Request, res: Response): Promise<Response> {
         try {
-            const insertRes = await this.productService.insertProduct(productData);
-
-            return res.status(201).json({ message: "Successful product insert", data: insertRes });
-        } catch(err: any) {
-            return res.status(err.status).json({
-                code: err.code,
-                message: err.message,
-                status: err.status
-            });
-        }
-    }
-
-    async deleteProduct(req: Request, res: Response): Promise<Response> {
-        const body = req.body;
-        const id = body.id;
-
-        try {
-            const deleteRes = await this.productService.deleteProduct(id);
-
-            if(!deleteRes) {
-                console.log("Product not found");
-                throw new AppError("RESOURCE_NOT_FOUND");
+            const { id } = req.params;
+            if (!id || typeof id !== "string") {
+                throw new AppError("VALIDATION_ERROR");
             }
 
-            return res.status(200).json({ message: "Successful product delete" });
-        } catch(err: any) {
-            return res.status(err.status).json({
-                code: err.code,
-                message: err.message,
-                status: err.status
-            });
+            const product = await this.productService.getById(id);
+            return res.status(200).json({ data: product });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
         }
     }
 
-    async updateProduct(req: Request, res: Response): Promise<Response> {
-        const body = req.body;
-        const id = body.id;
-        const name = body.name;
-        const description = body.description;
-        const price = body.price;
-        const images = body.images;
-        const isAvailable = body.isAvailable;
-
-        const productData: Omit<ICampaignProduct, "_id"> = {
-            name,
-            description,
-            price,
-            images,
-            isAvailable
-        };
-
-        const productData_defined = removeUndefined(productData);
-
+    async create(req: Request, res: Response): Promise<Response> {
         try {
-            const updateRes = await this.productService.updateProduct(id, productData_defined);
-
-            if(!updateRes) {
-                throw new AppError("RESOURCE_NOT_FOUND");
+            const body: unknown = req.body;
+            if (!body || typeof body !== "object") {
+                throw new AppError("VALIDATION_ERROR");
             }
 
-            return res.status(200).json({ message: "Successful product update" });
-        } catch(err: any) {
-            return res.status(err.status).json({
-                code: err.code,
-                message: err.message,
-                status: err.status
-            });
+            const created = await this.productService.create(body as Record<string, unknown>);
+            return res.status(201).json({ data: created });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
+        }
+    }
+
+    async update(req: Request, res: Response): Promise<Response> {
+        try {
+            const { id } = req.params;
+            if (!id || typeof id !== "string") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            const body: unknown = req.body;
+            if (!body || typeof body !== "object") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            const updated = await this.productService.update(id, body as Record<string, unknown>);
+            return res.status(200).json({ data: updated });
+        } catch (err: unknown) {
+            return this.handleError(res, err);
+        }
+    }
+
+    async delete(req: Request, res: Response): Promise<Response> {
+        try {
+            const { id } = req.params;
+            if (!id || typeof id !== "string") {
+                throw new AppError("VALIDATION_ERROR");
+            }
+
+            await this.productService.delete(id);
+            return res.status(204).send();
+        } catch (err: unknown) {
+            return this.handleError(res, err);
         }
     }
 }
