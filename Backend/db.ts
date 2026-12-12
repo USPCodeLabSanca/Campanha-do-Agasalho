@@ -1,9 +1,10 @@
-import { MongoClient, Collection, Db } from "mongodb"
-import type { IUser } from "./interfaces/IUser.js"
+import { MongoClient, Collection, Db } from "mongodb";
+import type { IUser } from "./interfaces/IUser.js";
 import type { IYear } from "./interfaces/IYear.js";
 import type { IEntity } from "./interfaces/IEntity.js";
 import type { ICampaignProduct } from "./interfaces/IProduct.js";
 import type { ICollectPoint } from "./interfaces/ICollect.js";
+import type { IContact } from "./interfaces/IContacts.js";
 
 const uri: string = process.env.MONGODB_URI || "";
 if (!uri) {
@@ -13,10 +14,11 @@ const client = new MongoClient(uri);
 
 // Declaração das collections
 export let userCollection: Collection<IUser>;
-export let yearCollection: Collection<IYear>
-export let entityCollection: Collection<IEntity>
-export let productCollection: Collection<ICampaignProduct>
-export let collectCollection: Collection<ICollectPoint>
+export let yearCollection: Collection<IYear>;
+export let entityCollection: Collection<IEntity>;
+export let productCollection: Collection<ICampaignProduct>;
+export let collectCollection: Collection<ICollectPoint>;
+export let contactCollection: Collection<IContact>;
 /* ^^ Caso haja necessidade de mais tabelas/collection, colocar aqui ^^ */
 // Ex:
 // export let testCollection: Collection<ITeste>;
@@ -41,10 +43,11 @@ export async function connectDb(): Promise<Db> {
     entityCollection = db.collection<IEntity>("entity");
     productCollection = db.collection<ICampaignProduct>("product");
     collectCollection = db.collection<ICollectPoint>("collect");
+    contactCollection = db.collection<IContact>("contact");
     /* ^^ Caso haja necessidade de mais tabelas/collection, colocar aqui ^^ */
     // Ex:
     // testCollection = db.collection<ITeste>('test')
 
-    console.log('Banco de dados e coleções inicializados com sucesso!');
+    console.log("Banco de dados e coleções inicializados com sucesso!");
     return db;
 }
