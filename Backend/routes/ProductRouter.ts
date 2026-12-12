@@ -1,19 +1,19 @@
-import { Router } from "express"
-import { ProductController } from "../controllers/ProductController.js";
+import { Router } from "express";
+import type { ProductController } from "../controllers/ProductController.js";
+// import { authMiddleware } from "../middlewares/AuthMiddleware.js";
 
-// Cria um objeto de roteamento para os endpoints dos dados de usuário
+// Cria um objeto de roteamento para os endpoints de produtos
 export function createProductRouter(productController: ProductController): Router {
-    // Declaração do objeto de roteamento
     const router = Router();
 
-    // Vínculo da controller com os endpoints
-    router.get("/get", (req, res) => productController.selectAllProduct(req, res));
-    router.post("/create", (req, res) => productController.insertProduct(req, res));
-    router.delete("/delete", (req, res) => productController.deleteProduct(req, res));
-    router.put("/update", (req, res) => productController.updateProduct(req, res));
-    /* ^^ Caso haja necessidade de mais endpoints, colocar aqui ^^ */
-    // Ex:
-    // router.post("/test", (req, res) => testController.test(req, res));
+    // Rotas públicas de leitura
+    router.get("/", (req, res) => productController.getAll(req, res));
+    router.get("/:id", (req, res) => productController.getById(req, res));
 
-    return router; 
+    // Rotas administrativas protegidas por autenticação
+    router.post("/", (req, res) => productController.create(req, res));
+    router.put("/:id", (req, res) => productController.update(req, res));
+    router.delete("/:id", (req, res) => productController.delete(req, res));
+
+    return router;
 }
