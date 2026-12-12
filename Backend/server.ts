@@ -2,7 +2,15 @@ import "dotenv/config"
 import express, { type NextFunction, type Request, type Response } from "express"
 import cookieParser from "cookie-parser"
 import type { Server } from "node:http"
-import { connectDb, entityCollection, collectCollection, productCollection, userCollection, yearCollection } from "./db.js"
+import {
+    connectDb,
+    entityCollection,
+    collectCollection,
+    productCollection,
+    userCollection,
+    yearCollection,
+    contactCollection,
+} from "./db.js"
 import { AppError, ErrorCodes } from "./errors/AppError.js"
 
 // Repositorys
@@ -11,6 +19,7 @@ import { YearRepository } from "./repository/YearRepository.js"
 import { EntityRepository } from "./repository/EntityRepository.js"
 import { ProductRepository } from "./repository/ProductRepository.js"
 import { CollectRepository } from "./repository/CollectRepository.js"
+import { ContactRepository } from "./repository/ContactRepository.js"
 
 // Services
 import { UserService } from "./services/UserService.js"
@@ -18,6 +27,7 @@ import { YearService } from "./services/YearService.js"
 import { EntityService } from "./services/EntityService.js"
 import { ProductService } from "./services/ProductService.js"
 import { CollectService } from "./services/CollectService.js"
+import { ContactService } from "./services/ContactService.js"
 
 // Controllers
 import { UserController } from "./controllers/UserController.js"
@@ -25,6 +35,7 @@ import { YearController } from "./controllers/YearController.js"
 import { EntityController } from "./controllers/EntityController.js"
 import { ProductController } from "./controllers/ProductController.js"
 import { CollectController } from "./controllers/CollectController.js"
+import { ContactController } from "./controllers/ContactController.js"
 
 // Routers
 import { createUserRouter } from "./routes/UserRouter.js"
@@ -32,6 +43,7 @@ import { createYearRouter } from "./routes/YearRouter.js"
 import { createEntityRouter } from "./routes/EntityRouter.js"
 import { createProductRouter } from "./routes/ProductRouter.js"
 import { createCollectRouter } from "./routes/CollectRouter.js"
+import { createContactRouter } from "./routes/ContactRouter.js"
 import { createUploadRouter } from "./routes/UploadRouter.js"
 
 // Declaração do objeto de roteamento
@@ -67,6 +79,10 @@ async function initServer(): Promise<void> {
         const collectRepository = new CollectRepository(collectCollection);
         const collectService = new CollectService(collectRepository);
         const collectController = new CollectController(collectService);
+
+        const contactRepository = new ContactRepository(contactCollection);
+        const contactService = new ContactService(contactRepository);
+        const contactController = new ContactController(contactService);
         /* ^^ Caso haja necessidade de mais categorias, colocar aqui ^^ */
         // Ex:
         // const testRepository = db.collection<ITeste>('test')
@@ -78,6 +94,7 @@ async function initServer(): Promise<void> {
         app.use("/entity", createEntityRouter(entityController));
         app.use("/product", createProductRouter(productController));
         app.use("/collect", createCollectRouter(collectController));
+        app.use("/contact", createContactRouter(contactController));
         app.use("/upload", createUploadRouter());
 
         // Middleware global de tratamento de erros 
