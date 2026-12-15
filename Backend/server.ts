@@ -10,6 +10,7 @@ import {
     userCollection,
     yearCollection,
     contactCollection,
+    milestoneCollection,
 } from "./db.js"
 import { AppError, ErrorCodes } from "./errors/AppError.js"
 
@@ -20,6 +21,7 @@ import { EntityRepository } from "./repository/EntityRepository.js"
 import { ProductRepository } from "./repository/ProductRepository.js"
 import { CollectRepository } from "./repository/CollectRepository.js"
 import { ContactRepository } from "./repository/ContactRepository.js"
+import { MilestoneRepository } from "./repository/MilestoneRepository.js"
 
 // Services
 import { UserService } from "./services/UserService.js"
@@ -28,6 +30,7 @@ import { EntityService } from "./services/EntityService.js"
 import { ProductService } from "./services/ProductService.js"
 import { CollectService } from "./services/CollectService.js"
 import { ContactService } from "./services/ContactService.js"
+import { MilestoneService } from "./services/MilestoneService.js"
 
 // Controllers
 import { UserController } from "./controllers/UserController.js"
@@ -36,6 +39,7 @@ import { EntityController } from "./controllers/EntityController.js"
 import { ProductController } from "./controllers/ProductController.js"
 import { CollectController } from "./controllers/CollectController.js"
 import { ContactController } from "./controllers/ContactController.js"
+import { MilestoneController } from "./controllers/MilestoneController.js"
 
 // Routers
 import { createUserRouter } from "./routes/UserRouter.js"
@@ -44,6 +48,7 @@ import { createEntityRouter } from "./routes/EntityRouter.js"
 import { createProductRouter } from "./routes/ProductRouter.js"
 import { createCollectRouter } from "./routes/CollectRouter.js"
 import { createContactRouter } from "./routes/ContactRouter.js"
+import { createMilestoneRouter } from "./routes/MilestoneRouter.js"
 import { createUploadRouter } from "./routes/UploadRouter.js"
 
 // Declaração do objeto de roteamento
@@ -83,6 +88,10 @@ async function initServer(): Promise<void> {
         const contactRepository = new ContactRepository(contactCollection);
         const contactService = new ContactService(contactRepository);
         const contactController = new ContactController(contactService);
+
+        const milestoneRepository = new MilestoneRepository(milestoneCollection);
+        const milestoneService = new MilestoneService(milestoneRepository);
+        const milestoneController = new MilestoneController(milestoneService);
         /* ^^ Caso haja necessidade de mais categorias, colocar aqui ^^ */
         // Ex:
         // const testRepository = db.collection<ITeste>('test')
@@ -95,6 +104,7 @@ async function initServer(): Promise<void> {
         app.use("/product", createProductRouter(productController));
         app.use("/collect", createCollectRouter(collectController));
         app.use("/contact", createContactRouter(contactController));
+        app.use("/milestone", createMilestoneRouter(milestoneController));
         app.use("/upload", createUploadRouter());
 
         // Middleware global de tratamento de erros 
