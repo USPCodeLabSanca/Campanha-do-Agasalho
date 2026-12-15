@@ -5,6 +5,7 @@ import type { IEntity } from "./interfaces/IEntity.js";
 import type { ICampaignProduct } from "./interfaces/IProduct.js";
 import type { ICollectPoint } from "./interfaces/ICollect.js";
 import type { IContact } from "./interfaces/IContacts.js";
+import type { IMilestone } from "./interfaces/IMilestone.js";
 
 const uri: string = process.env.MONGODB_URI || "";
 if (!uri) {
@@ -19,6 +20,7 @@ export let entityCollection: Collection<IEntity>;
 export let productCollection: Collection<ICampaignProduct>;
 export let collectCollection: Collection<ICollectPoint>;
 export let contactCollection: Collection<IContact>;
+export let milestoneCollection: Collection<IMilestone>;
 /* ^^ Caso haja necessidade de mais tabelas/collection, colocar aqui ^^ */
 // Ex:
 // export let testCollection: Collection<ITeste>;
@@ -44,6 +46,7 @@ export async function connectDb(): Promise<Db> {
     productCollection = db.collection<ICampaignProduct>("product");
     collectCollection = db.collection<ICollectPoint>("collect");
     contactCollection = db.collection<IContact>("contact");
+    milestoneCollection = db.collection<IMilestone>("milestone");
     /* ^^ Caso haja necessidade de mais tabelas/collection, colocar aqui ^^ */
     // Ex:
     // testCollection = db.collection<ITeste>('test')
