@@ -179,6 +179,9 @@
     "carousel": {
       "title": "Memórias da Campanha",
       "description": "Confira algumas lembranças da Campanha em anos anteriores."
+    },
+    "sponsors": {
+      "title": "Patrocinadores"
     }
   },
   "howToHelp": {
